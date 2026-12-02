@@ -629,6 +629,14 @@ function clickJour(ds){
     html+='<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #e5e5ea;font-size:14px"><span style="color:#8e8e93">Acompte</span><span style="font-weight:600;color:'+(acRecu?'#1a7f37':'#cc0000')+'">'+(acRecu?'✓ ':'✗ ')+fmt(acompte)+'</span></div>';
     html+='<div style="display:flex;justify-content:space-between;padding:8px 0;font-size:14px"><span style="font-weight:600">Reste à percevoir</span><span style="font-weight:600;color:'+(resteAff===0?'#1a7f37':'#b8860b')+'">'+fmt(resteAff)+'</span></div>';
     html+='</div>';
+    var pid=prestations.indexOf(p);
+    if(p.signe){
+      html+='<div style="margin-top:12px;padding:10px;border-radius:10px;background:#e8fbe8;color:#1a7f37;font-size:13px;font-weight:600;text-align:center">✅ Contrat signé le '+new Date(p.signeDate).toLocaleDateString('fr-FR')+(p.signeNom?' par '+p.signeNom:'')+'</div>';
+      html+='<button onclick="genContrat('+pid+')" style="width:100%;margin-top:8px;padding:12px;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;background:#e8fbe8;color:#1a7f37;-webkit-appearance:none">📄 Télécharger le contrat signé (PDF)</button>';
+    } else {
+      html+='<button onclick="envoyerSignature('+pid+')" style="width:100%;margin-top:12px;padding:12px;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;background:'+(p.signatureId?'#fff3e0':'#f3e8ff')+';color:'+(p.signatureId?'#e65100':'#7c3aed')+';-webkit-appearance:none">'+(p.signatureId?'🔗 Renvoyer le lien de signature':'✍️ Envoyer pour signature électronique')+'</button>';
+      html+='<button onclick="genContrat('+pid+')" style="width:100%;margin-top:8px;padding:12px;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;background:#e8f0fe;color:#1a56db;-webkit-appearance:none">📄 Contrat à signer (PDF vierge)</button>';
+    }
     content.innerHTML=html;
   }
   modal.classList.add('open');
@@ -771,6 +779,215 @@ function genPDF(){
   doc.save('Devis_DJMeyra_'+nom.replace(/\s+/g,'_')+'_'+num+'.pdf');
 }
 
+var SIG_PRESTATAIRE = 'data:image/png;base64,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';
+function genContrat(idx){
+  var p=prestations[idx];if(!p){alert('Prestation introuvable.');return;}
+  var jsPDF=window.jspdf.jsPDF;
+  var doc=new jsPDF({unit:'mm',format:'a4'});
+  var W=210,mg=18;
+  var client=p.client||'___________________________';
+  var tel=p.tel||'_______________';
+  var lieu=p.adresse?(p.ville+' — '+p.adresse):(p.ville||'___________________________');
+  var ds=p.date?new Date(p.date+'T12:00:00').toLocaleDateString('fr-FR',{day:'2-digit',month:'long',year:'numeric'}):'_______________';
+  var horaires=(p.hdebut&&p.hfin)?p.hdebut+' à '+p.hfin:'_______________';
+  var montant=p.montant?fmtPDF(p.montant)+' €':'________________';
+  var acompte=p.acompte?fmtPDF(p.acompte)+' €':'________________';
+  var today=new Date().toLocaleDateString('fr-FR');
+
+  function sf(nm,st,sz){doc.setFont(nm,st);doc.setFontSize(sz);}
+  function tx(t,x,y,o){doc.text(t,x,y,o||{});}
+  function ln(x1,y1,x2,y2){doc.line(x1,y1,x2,y2);}
+  function fillR(x,y,w,h,r,g,b){doc.setFillColor(r,g,b);doc.rect(x,y,w,h,'F');}
+
+  // ═══ PAGE 1 : CONTRAT ═══
+  var y=18;
+  doc.setTextColor(30,30,30);
+  sf('helvetica','bold',11);tx('DJ MEYRA',mg,y);
+  sf('helvetica','normal',8.5);tx("3 rue d'Ottmarsheim · 68100 Mulhouse",mg,y+6);tx('Tél. 06.66.15.35.82 · SIRET : 880287066',mg,y+11);
+  sf('helvetica','bold',15);tx('CONTRAT DE PRESTATION DJ',W/2+15,y+4,{align:'center'});
+  doc.setDrawColor(30,30,30);doc.setLineWidth(0.8);ln(mg,y+15,W-mg,y+15);
+  y+=24;
+  var infoRows=[
+    ['Client :',client+'    Tél : '+tel],
+    ['Lieu :',lieu],
+    ['Date :',ds],
+    ['Horaires :',horaires+'   (au-delà : 100 €/heure)']
+  ];
+  infoRows.forEach(function(r){
+    fillR(mg,y-3.5,42,8,235,235,235);
+    doc.setDrawColor(180,180,180);doc.setLineWidth(0.3);
+    doc.rect(mg,y-3.5,42,8);doc.rect(mg,y-3.5,W-mg*2,8);
+    sf('helvetica','bold',8.5);tx(r[0],mg+2,y+1);
+    sf('helvetica','normal',8.5);tx(r[1],mg+44,y+1);
+    y+=8;
+  });
+  y+=3;
+  fillR(mg,y,W-mg*2,8,210,210,210);
+  doc.setDrawColor(150,150,150);doc.setLineWidth(0.3);
+  sf('helvetica','bold',8.5);tx('Désignation',mg+2,y+5.5);tx('Montant',W-mg-2,y+5.5,{align:'right'});
+  doc.rect(mg,y,W-mg*2,8);ln(mg+115,y,mg+115,y+8);y+=8;
+  var lignes=[[p.type+' - Animation de soirée','01',montant],['','',''],['','','']];
+  lignes.forEach(function(l){
+    doc.rect(mg,y,W-mg*2,7);ln(mg+95,y,mg+95,y+7);ln(mg+115,y,mg+115,y+7);
+    sf('helvetica','normal',8.5);tx(l[0],mg+2,y+5);tx(l[1],mg+100,y+5,{align:'center'});tx(l[2],W-mg-2,y+5,{align:'right'});
+    y+=7;
+  });
+  fillR(mg,y,W-mg*2,8,230,230,230);doc.rect(mg,y,W-mg*2,8);ln(mg+115,y,mg+115,y+8);
+  sf('helvetica','bold',8.5);tx('MONTANT TOTAL TTC',mg+2,y+5.5);tx(montant,W-mg-2,y+5.5,{align:'right'});
+  y+=10;
+  doc.setDrawColor(150,150,150);
+  doc.rect(mg,y,W/2-mg-5,9);
+  sf('helvetica','bold',8.5);tx('Acompte versé à la signature :',mg+2,y+6);
+  sf('helvetica','normal',8.5);tx(acompte,mg+50,y+6);
+  doc.rect(W/2-3,y,W/2-mg+3,9);
+  sf('helvetica','bold',8.5);tx('Mode de règlement :',W/2,y+6);
+  sf('helvetica','normal',8.5);tx('Espèces ou Virement',W/2+38,y+6);
+  y+=12;
+  fillR(mg,y,W-mg*2,17,245,245,245);
+  doc.setDrawColor(180,180,180);doc.setLineWidth(0.3);doc.rect(mg,y,W-mg*2,17);
+  sf('helvetica','bold',8);tx('Coordonnées bancaires pour le versement de l\'acompte :',mg+3,y+5.5);
+  sf('helvetica','normal',8);tx('Titulaire : BALCI Deniz',mg+3,y+10.5);
+  tx('IBAN : FR80 2043 3026 26N2 6938 5930 044',mg+3,y+14.5);
+  y+=21;
+  sf('helvetica','italic',7);doc.setTextColor(110,110,110);
+  var ribNote=doc.splitTextToSize('L\'acompte doit être versé sous 48h, sans quoi la réservation sera automatiquement annulée. Son versement vaut acceptation pleine et entière des présentes conditions générales de vente (voir page 2).',W-mg*2);
+  doc.text(ribNote,mg,y);
+  doc.setTextColor(30,30,30);y+=ribNote.length*3.5+3;
+  sf('helvetica','normal',7.5);doc.setTextColor(130,130,130);tx('TVA non applicable, art. 293B du CGI',mg,y);
+  doc.setTextColor(30,30,30);y+=8;
+  doc.setDrawColor(30,30,30);doc.setLineWidth(0.5);ln(mg,y,W-mg,y);y+=7;
+  tx('Fait à Mulhouse, le '+today,mg,y);y+=8;
+  if(p.signe){
+    var sigDateP=p.signeDate?new Date(p.signeDate):new Date();
+    var sigDateStrP=sigDateP.toLocaleDateString('fr-FR')+' à '+sigDateP.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+    sf('helvetica','bold',9);tx('Signature du prestataire',mg,y);tx('Signature du client',W/2+5,y);
+    doc.addImage(SIG_PRESTATAIRE,'PNG',mg,y+4,45,13);
+    fillR(W/2+5,y+8,W/2-mg-5,16,232,251,232);
+    doc.setDrawColor(52,199,89);doc.setLineWidth(0.5);doc.rect(W/2+5,y+8,W/2-mg-5,16);
+    sf('helvetica','bold',7.5);doc.setTextColor(26,127,55);tx('✓ Signé électroniquement',W/2+8,y+13.5);
+    sf('helvetica','normal',7);doc.setTextColor(30,30,30);
+    tx(p.signeNom||client,W/2+8,y+18.5);
+    doc.setTextColor(30,30,30);
+    y+=28;
+  } else {
+    sf('helvetica','bold',9);tx('Signature du prestataire',mg,y);tx('Signature du client',W/2+5,y);
+    doc.addImage(SIG_PRESTATAIRE,'PNG',mg,y+4,45,13);
+    sf('helvetica','normal',8.5);tx('avec mention « Lu et approuvé »',W/2+5,y+5);
+    y+=32;
+  }
+  doc.setDrawColor(180,180,180);doc.setLineWidth(0.3);ln(mg,y,W/2-5,y);ln(W/2+5,y,W-mg,y);
+  doc.setDrawColor(30,30,30);doc.setLineWidth(0.5);ln(mg,280,W-mg,280);
+  sf('helvetica','normal',7.5);doc.setTextColor(130,130,130);
+  tx('DJ MEYRA — BALCI Deniz — 06.66.15.35.82 — 3 rue d\'Ottmarsheim, 68100 Mulhouse — SIRET : 880287066',W/2,285,{align:'center'});
+
+  // ═══ PAGE 2 : CGV ═══
+  doc.addPage();
+  doc.setTextColor(30,30,30);
+  sf('helvetica','bold',12);tx('CONDITIONS GÉNÉRALES DE VENTE',W/2,18,{align:'center'});
+  doc.setDrawColor(30,30,30);doc.setLineWidth(1.5);ln(mg,22,W-mg,22);
+  doc.setLineWidth(0.3);
+
+  var cx1=mg,cx2=W/2+2,cw=W/2-mg-4,cy1=30,cy2=30;
+  function aT(t,cx,cy){sf('helvetica','bold',9);doc.setTextColor(30,30,30);doc.text(t,cx,cy);return cy+6;}
+  function aB(t,cx,cy){sf('helvetica','normal',8);doc.setTextColor(50,50,50);var ls=doc.splitTextToSize(t,cw);doc.text(ls,cx,cy);return cy+ls.length*4.5+2;}
+
+  cy1=aT('Art. 1 : CHAMP D\'APPLICATION',cx1,cy1);
+  cy1=aB('Les présentes CGV s\'appliquent à toutes les prestations de DJ MEYRA (BALCI Deniz), Auto-Entrepreneur, 3 rue d\'Ottmarsheim, 68100 Mulhouse. En signant, le CLIENT accepte intégralement ces conditions.',cx1,cy1);cy1+=3;
+  cy1=aT('Art. 2 : DURÉE DE LA PRESTATION',cx1,cy1);
+  cy1=aB('La durée est stipulée au contrat et ne comprend pas les temps de montage et de démontage. Toute heure supplémentaire commencée est intégralement due à 100 €/heure. DJ MEYRA peut refuser des heures supplémentaires sans indemnité.',cx1,cy1);cy1+=3;
+  cy1=aT('Art. 3 : MODALITÉS DE PAIEMENT',cx1,cy1);
+  cy1=aB('Paiement par espèces ou virement bancaire.',cx1,cy1);
+  cy1=aB('L\'acompte versé est EN AUCUN CAS REMBOURSABLE, sauf décès d\'un membre de la famille directe (père, mère, frère, sœur, conjoint, enfant).',cx1,cy1);
+  cy1=aB('Le CLIENT peut demander le report à une autre date sous réserve de disponibilité de DJ MEYRA, sans frais supplémentaires.',cx1,cy1);
+  cy1=aB('L\'acompte doit être versé dans un délai de 48 heures suivant la signature du présent contrat, sans quoi la réservation sera automatiquement annulée.',cx1,cy1);
+  cy1=aB('La réservation n\'est validée qu\'à réception de l\'acompte. Le solde est dû en fin de prestation. Tout défaut entraîne une pénalité de 5x le taux légal.',cx1,cy1);cy1+=3;
+  cy1=aT('Art. 4 : OBLIGATIONS DE DJ MEYRA',cx1,cy1);
+  cy1=aB('- Fournir le matériel nécessaire (sonorisation, éclairages) selon le devis.',cx1,cy1);
+  cy1=aB('- Se présenter 1 à 3 heures avant le début pour l\'installation.',cx1,cy1);
+  cy1=aB('- Respecter la puissance sonore maximale (100 dB, décret n°2017-1244).',cx1,cy1);
+
+  cy2=aT('Art. 5 : OBLIGATIONS DU CLIENT',cx2,cy2);
+  cy2=aB('- Permettre l\'accès à DJ MEYRA 2 heures avant le début.',cx2,cy2);
+  cy2=aB('- Organiser l\'événement dans une salle en parfait état.',cx2,cy2);
+  cy2=aB('- Fournir un emplacement 6m x 4m avec prises 220V (16-20A).',cx2,cy2);
+  cy2=aB('- Fournir gratuitement repas et boisson non alcolisée.',cx2,cy2);
+  cy2=aB('- Garantir le remboursement en cas de destruction ou vol du matériel.',cx2,cy2);
+  cy2+=3;
+  cy2=aT('Art. 6 : CLAUSE MÉTÉO ET FORCE MAJEURE',cx2,cy2);
+  cy2=aB('En cas de prestation en extérieur, si les conditions météo rendent la prestation impossible, les parties conviennent de reporter à une date disponible. L\'acompte reste acquis à DJ MEYRA.',cx2,cy2);cy2+=3;
+  cy2=aT('Art. 7 : RÉSILIATION DU CONTRAT',cx2,cy2);
+  cy2=aB('L\'acompte versé ne sera en aucun cas remboursé, quelle que soit la date d\'annulation. Le CLIENT peut demander un report sous réserve de disponibilité.',cx2,cy2);
+  cy2=aB('DJ MEYRA peut rompre le contrat en cas de mauvais traitements, menaces, dégradations ou non-respect des obligations. Aucun remboursement ne sera accordé.',cx2,cy2);cy2+=3;
+  cy2=aT('Art. 8 : LITIGES',cx2,cy2);
+  cy2=aB('En cas de litige, les parties s\'engagent à rechercher une solution amiable. À défaut, les tribunaux de Mulhouse sont seuls compétents.',cx2,cy2);
+
+  var maxY=Math.max(cy1,cy2)+5;
+  doc.setDrawColor(180,180,180);doc.setLineWidth(0.3);ln(W/2,28,W/2,maxY);
+  var sy=maxY+6;
+  doc.setDrawColor(30,30,30);doc.setLineWidth(0.5);ln(mg,sy,W-mg,sy);sy+=7;
+  sf('helvetica','normal',9);doc.setTextColor(30,30,30);tx('Fait à Mulhouse, le '+today,mg,sy);sy+=8;
+  if(p.signe){
+    var sigDateP2=p.signeDate?new Date(p.signeDate):new Date();
+    var sigDateStrP2=sigDateP2.toLocaleDateString('fr-FR')+' à '+sigDateP2.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+    sf('helvetica','bold',9);tx('Signature du prestataire',mg,sy);tx('Signature du client',W/2+5,sy);
+    doc.addImage(SIG_PRESTATAIRE,'PNG',mg,sy+4,45,13);
+    fillR(W/2+5,sy+8,W/2-mg-5,16,232,251,232);
+    doc.setDrawColor(52,199,89);doc.setLineWidth(0.5);doc.rect(W/2+5,sy+8,W/2-mg-5,16);
+    sf('helvetica','bold',7.5);doc.setTextColor(26,127,55);tx('✓ Signé électroniquement',W/2+8,sy+13.5);
+    sf('helvetica','normal',7);doc.setTextColor(30,30,30);
+    tx(p.signeNom||client,W/2+8,sy+18.5);
+    doc.setTextColor(30,30,30);
+    sy+=28;
+  } else {
+    sf('helvetica','bold',9);tx('Signature du prestataire',mg,sy);tx('Signature du client',W/2+5,sy);
+    doc.addImage(SIG_PRESTATAIRE,'PNG',mg,sy+4,45,13);
+    sf('helvetica','normal',8.5);tx('avec mention « Lu et approuvé »',W/2+5,sy+5);
+    sy+=30;
+  }
+  doc.setDrawColor(180,180,180);doc.setLineWidth(0.3);ln(mg,sy,W/2-5,sy);ln(W/2+5,sy,W-mg,sy);
+  doc.setDrawColor(30,30,30);doc.setLineWidth(0.5);ln(mg,280,W-mg,280);
+  sf('helvetica','normal',7.5);doc.setTextColor(130,130,130);
+  tx('DJ MEYRA — BALCI Deniz — 06.66.15.35.82 — 3 rue d\'Ottmarsheim, 68100 Mulhouse — SIRET : 880287066',W/2,285,{align:'center'});
+
+  doc.save('Contrat_DJMeyra_'+client.replace(/\s+/g,'_')+'.pdf');
+}
+
+function applySignatures(){
+  var sg=window._signatures||{};
+  prestations.forEach(function(p){
+    if(p&&p.signatureId&&sg[p.signatureId]&&sg[p.signatureId].signe){
+      p.signe=true;p.signeDate=sg[p.signatureId].signeDate;p.signeNom=sg[p.signatureId].signeNom;
+    }
+  });
+}
+function sigData(p){
+  return {client:p.client||'',tel:p.tel||'',type:p.type||'',date:p.date||'',hdebut:p.hdebut||'',hfin:p.hfin||'',
+    ville:p.ville||'',adresse:p.adresse||'',montant:p.montant||0,acompte:p.acompte||0,
+    signe:false,createdAt:new Date().toISOString()};
+}
+function partagerLien(url,neuf){
+  if(navigator.share){navigator.share({title:'Contrat DJ Meyra',text:'Voici le lien pour signer votre contrat',url:url}).catch(function(){});}
+  else{navigator.clipboard.writeText(url).then(function(){alert((neuf?'Lien de signature cree et copie !':'Lien copie !')+'\n\nCollez-le dans WhatsApp ou Instagram :\n\n'+url);});}
+}
+function envoyerSignature(idx){
+  var p=prestations[idx];if(!p)return;
+  if(!window._createSignature){alert('Connexion indisponible. Rechargez la page et reessayez.');return;}
+  var neuf=!p.signatureId;
+  var sigId=p.signatureId||('sig-'+Date.now()+'-'+Math.floor(Math.random()*1000));
+  var action=neuf?window._createSignature(sigId,sigData(p)):window._ensureSignature(sigId,sigData(p));
+  Promise.resolve(action).then(function(){
+    if(neuf){
+      p.signatureId=sigId;
+      return window._linkSignature(idx,sigId);
+    }
+  }).then(function(){
+    partagerLien('https://djmeyra.github.io/signature.html?id='+sigId,neuf);
+    clickJour(p.date);
+  }).catch(function(e){
+    alert('Erreur : le lien n\'a pas pu etre cree ('+(e&&e.message?e.message:e)+'). Verifiez la connexion et reessayez.');
+  });
+}
+
 document.addEventListener('touchstart',function(e){
   if(!e.target.closest('#d-ville')&&!e.target.closest('#d-sugg'))
     document.getElementById('d-sugg').style.display='none';
@@ -781,7 +998,7 @@ renderPlanning();
 <!-- FIREBASE MODULE -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getDatabase, ref, set, onValue, update, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { getDatabase, ref, get, set, onValue, update, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 const cfg = {
   apiKey:"AIzaSyBv_0pZASNBoVNlQ4-ztKsXwVrIN0dMQ-U",
@@ -802,11 +1019,40 @@ onValue(ref(db,'planning'), function(snapshot) {
   if (data) {
     var arr = Array.isArray(data) ? data.filter(Boolean) : Object.values(data).filter(Boolean);
     prestations = arr;
-  } else { prestations = []; }
+    window._planKeys = Array.isArray(data) ? data.map(function(x,i){return x?i:null;}).filter(function(k){return k!==null;}) : Object.keys(data).filter(function(k){return data[k];});
+  } else { prestations = []; window._planKeys = []; }
+  applySignatures();
   var page = document.getElementById('page-planning');
   if (page && page.classList.contains('active')) renderPlanning();
 }, function() {
   document.getElementById('sync-status').textContent = 'Hors ligne';
+});
+
+// Signatures
+window._signatures = {};
+window._createSignature = function(sigId, data) {
+  var clean = {};
+  Object.keys(data).forEach(function(k){ var v = data[k]; clean[k] = (v === undefined || v === null) ? '' : v; });
+  return set(ref(db, 'signatures/' + sigId), clean);
+};
+window._ensureSignature = function(sigId, data) {
+  return get(ref(db, 'signatures/' + sigId)).then(function(snap){
+    if (snap.exists()) return;
+    return window._createSignature(sigId, data);
+  });
+};
+window._linkSignature = function(idx, sigId) {
+  var k = (window._planKeys || [])[idx];
+  if (k === undefined) return Promise.reject(new Error('prestation introuvable'));
+  return update(ref(db, 'planning/' + k), { signatureId: sigId });
+};
+onValue(ref(db, 'signatures'), function(snapshot) {
+  window._signatures = snapshot.val() || {};
+  applySignatures();
+  var page = document.getElementById('page-planning');
+  if (page && page.classList.contains('active')) renderPlanning();
+  var md = document.getElementById('modal-detail');
+  if (md && md.classList.contains('open')) { /* le détail se met à jour à la prochaine ouverture */ }
 });
 
 // Écouter demandes
