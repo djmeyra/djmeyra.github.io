@@ -1224,6 +1224,7 @@ function clickJour(ds){
       html+='<button onclick="envoyerSignature('+pid+')" style="width:100%;margin-top:8px;padding:12px;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;background:'+(p.signatureId?'#fff3e0':'#f3e8ff')+';color:'+(p.signatureId?'#e65100':'#7c3aed')+';-webkit-appearance:none">'+(p.signatureId?'🔗 Renvoyer le lien de signature':'✍️ Envoyer pour signature électronique')+'</button>';
     }
     html+='<button onclick="ouvrirGuide('+pid+')" style="width:100%;margin-top:8px;padding:12px;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;background:#f9f0ff;color:#6b21a8;-webkit-appearance:none">📋 Guide & Messages WhatsApp</button>';
+    html+='<button onclick="supprimerPresta('+pid+')" style="width:100%;margin-top:8px;padding:12px;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;background:#fff0f0;color:#cc0000;-webkit-appearance:none">🗑 Supprimer cette prestation</button>';
     content.innerHTML=html;
   }
   modal.classList.add('open');
@@ -1329,10 +1330,13 @@ function togglePaiement(idx, champ){
 function fermerDetail(){document.getElementById('modal-detail').classList.remove('open');}
 document.getElementById('modal-detail').addEventListener('click',function(e){if(e.target===this)fermerDetail();});
 function supprimerPresta(idx){
-  if(!confirm('Supprimer cette prestation ?'))return;
+  var p=prestations[idx]; if(!p)return;
+  var lib=(p.client||'cette prestation')+(p.date?' ('+new Date(p.date+'T12:00:00').toLocaleDateString('fr-FR')+')':'');
+  if(!confirm('Supprimer definitivement '+lib+' ?\n\nCette action est irreversible.'))return;
   prestations.splice(idx,1);
   saveLocal();
   if(window._syncFirebase)window._syncFirebase(prestations);
+  fermerDetail();
   renderPlanning();renderFinance();
 }
 
